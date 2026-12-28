@@ -1,0 +1,19 @@
+{
+  "name": "ackerglueck",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ackerglück – ein gemütliches 3D-Landwirtschaftsspiel für den Browser",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "wrangler deploy --dry-run",
+    "vendor": "node scripts/vendor.mjs",
+    "test": "node tests/run.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/baloo-2": "^6.0.1",
+    "three": "^0.188.0",
+    "wrangler": "^4.177.0"
+  }
+}

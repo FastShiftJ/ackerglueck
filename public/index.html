@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Ackerglück</title>
+<meta name="claude:search" content="Ackerglück ist ein gemütliches 3D-Landwirtschaftsspiel für den Browser. Man fährt Traktoren und einen Mähdrescher durch ein Tal mit Hof, sechs Feldern, Dorf, Mühle und Wald, pflügt, sät, düngt, erntet und verkauft, füttert Hühner und Kühe und kauft neue Maschinen. Farming simulator, Bauernhof-Spiel, Three.js, mit Tastatur und Touch-Steuerung.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Pflügen, säen, düngen, ernten, verkaufen: ein gemütliches 3D-Landwirtschaftsspiel für PC, Tablet und Handy.">
+<meta name="theme-color" content="#1d4635">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ackerglück">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="fonts/baloo-2-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" tabindex="-1" aria-label="Spielwelt"></canvas>
+
+<div id="hud" hidden>
+  <div id="stat"><div class="money"><b id="money">0 €</b><span id="gain"></span></div><div class="meta"><span id="wx"></span><span id="clock"></span></div></div>
+  <div id="tut"></div>
+  <div id="orders"></div>
+  <nav id="top"><button data-open="book" aria-label="Hofbuch"></button><button data-open="map" aria-label="Karte"></button><button data-open="pause" aria-label="Pause"></button></nav>
+  <canvas id="mini" width="264" height="264" aria-hidden="true"></canvas>
+  <div id="arrow" hidden><svg viewBox="0 0 40 40"><path d="M20 4l13 28-13-7-13 7z"/></svg><span></span></div>
+  <div id="veh"></div>
+  <div id="acts"></div>
+  <div id="stick"><i></i></div>
+  <button id="gas" class="pedal">Gas</button><button id="rev" class="pedal">Bremse<small>Rückwärts</small></button>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="modal" hidden></div>
+<div id="fade"></div>
+
+<main id="menu">
+  <div class="sign"><h1>Ackerglück</h1><p>Dein Hof im Tal</p></div>
+  <div id="slots"><p id="load">Das Tal erwacht …</p><div class="bar"><i id="bar"></i></div></div>
+</main>
+<noscript>Ackerglück braucht JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
