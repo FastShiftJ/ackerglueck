@@ -18,6 +18,8 @@ export const GOODS = {
   flour:     { name: 'Mehl',         unit: 'kg', price: 0.95, color: '#f1e9d6' },
   egg:       { name: 'Eier',         unit: 'Stk', price: 1.50, color: '#e9d2b4' },
   milk:      { name: 'Milch',        unit: 'l',  price: 1.10, color: '#f4f4ee' },
+  wool:      { name: 'Wolle',        unit: 'kg', price: 4.60, color: '#efe8da' },
+  truffle:   { name: 'Trüffel',      unit: 'Stk', price: 14.0, color: '#4a382e' },
 };
 
 export const VEHICLES = {
@@ -41,12 +43,58 @@ export const UPGRADES = {
 export const BUILDINGS = {
   silo:    { name: 'Großes Silo', desc: 'Dein Hoflager wächst von 8.000 auf 40.000 Einheiten.', price: 3800 },
   cowshed: { name: 'Kuhstall mit Weide', desc: 'Zwei Kühe ziehen ein. Sie fressen Mais und geben Milch.', price: 4500 },
+  sheepfold: { name: 'Schafstall mit Wiese', desc: 'Zwei Schafe ziehen beim Teich ein. Ihre Wolle wächst sichtbar nach.', price: 3400 },
+  pigsty:  { name: 'Schweinestall', desc: 'Zwei Schweine wühlen hinter der Maschinenhalle nach Trüffeln.', price: 3900 },
   helper:  { name: 'Helferhaus', desc: 'Bis zu drei Helfer arbeiten gleichzeitig, und sie kosten 25 % weniger.', price: 5200 },
 };
 export const ANIMALS = {
-  hen: { name: 'Huhn', price: 60, max: 10, good: 'egg', every: 38, nest: 60, feedGood: 'wheat', feedMax: 40, eat: 0.022, buyFeed: 20 },
-  cow: { name: 'Kuh', price: 900, max: 6, good: 'milk', every: 5.5, nest: 200, feedGood: 'corn', feedMax: 160, eat: 0.11, buyFeed: 65 },
+  hen: { name: 'Huhn', many: 'Hühner', house: 'Hühnerstall', out: 'eggs', verb: 'Einsammeln', price: 60, max: 10, good: 'egg', every: 38, nest: 60, feedGood: 'wheat', feedMax: 40, eat: 0.022, buyFeed: 20 },
+  cow: { name: 'Kuh', many: 'Kühe', house: 'Kuhstall', needs: 'cowshed', out: 'milk', verb: 'Melken', price: 900, max: 6, good: 'milk', every: 5.5, nest: 200, feedGood: 'corn', feedMax: 160, eat: 0.11, buyFeed: 65 },
+  sheep: { name: 'Schaf', many: 'Schafe', house: 'Schafstall', needs: 'sheepfold', out: 'wool', verb: 'Scheren', price: 480, max: 8, good: 'wool', every: 30, nest: 60, feedGood: 'sunflower', feedMax: 40, eat: 0.011, buyFeed: 45 },
+  pig: { name: 'Schwein', many: 'Schweine', house: 'Schweinestall', needs: 'pigsty', out: 'truffles', verb: 'Einsammeln', price: 650, max: 6, good: 'truffle', every: 75, nest: 24, feedGood: 'potato', feedMax: 200, eat: 0.14, buyFeed: 50 },
 };
+export const amt = (n, g) => (GOODS[g].unit === 'Stk' ? `${n} ${GOODS[g].name}` : `${n} ${GOODS[g].unit} ${GOODS[g].name}`); // „10 Eier“, „5 kg Mehl“
+export const NONE = { wheat: 'keinen Weizen', corn: 'keinen Mais', potato: 'keine Kartoffeln', sunflower: 'keine Sonnenblumen', flour: 'kein Mehl', egg: 'keine Eier', milk: 'keine Milch', wool: 'keine Wolle', truffle: 'keine Trüffel' };
+export const PLURAL = ['potato', 'sunflower', 'egg', 'truffle'];
+export const inBasket = (g) => ['egg', 'milk', 'wool', 'truffle'].includes(g);
+
+// Jahreszeiten: ein Jahr hat acht Spieltage. fav: Sorten, die jetzt schneller wachsen
+export const SEASON_DAYS = 2, YEAR = SEASON_DAYS * 4;
+export const SEASONS = [
+  { id: 'spring', name: 'Frühling', grow: 1.05, fav: [0], text: 'Weizen wächst jetzt besonders schnell.' },
+  { id: 'summer', name: 'Sommer', grow: 1.05, fav: [1, 3], text: 'Mais und Sonnenblumen wachsen jetzt besonders schnell.' },
+  { id: 'autumn', name: 'Herbst', grow: 0.95, fav: [2], text: 'Kartoffeln wachsen jetzt besonders schnell.' },
+  { id: 'winter', name: 'Winter', grow: 0.5, fav: [], text: 'Alles wächst nur halb so schnell, dafür zahlt das Dorf mehr für Ernte.' },
+];
+export const FAV_GROW = 1.3, WINTER_PRICE = 1.25;
+
+// Dorffest: immer am zweiten Tag der Jahreszeit
+export const FESTS = [
+  { name: 'Frühlingsfest', text: 'Am Maibaum wird getanzt.', goods: ['egg', 'wheat', 'flour'] },
+  { name: 'Sommerfest', text: 'Abends brennt das große Feuer.', goods: ['potato', 'egg', 'sunflower'] },
+  { name: 'Erntedankfest', text: 'Das Dorf feiert unter der Erntekrone.', goods: ['corn', 'potato', 'flour'] },
+  { name: 'Wintermarkt', text: 'Rund um den Lichterbaum duftet es nach Gebäck.', goods: ['flour', 'potato', 'egg'] },
+];
+export const FEST_SPOT = { x: 28.5, z: -122.5, r: 6.5 };
+export const FEST_AMOUNT = { wheat: 240, corn: 300, potato: 380, sunflower: 90, flour: 110, egg: 10, milk: 35, wool: 8, truffle: 4 };
+
+// Treckerrennen: Tore vom Dorf bis zum Hof
+export const RACE = [[-30, -117.2], [-15, -115], [-2.5, -112.3], [0.5, -101], [0, -85], [1.6, -66], [18, -60], [38, -49], [54, -27], [54.3, -8], [40, 0]];
+export const RACE_PRIZE = { gold: 300, silver: 180, bronze: 90 }, MEDALS = { gold: 'Gold', silver: 'Silber', bronze: 'Bronze' };
+
+// Sterne schalten nacheinander frei
+export const RANKS = [
+  { need: 0, name: 'Grünschnabel' },
+  { need: 3, name: 'Feldkenner', gift: 'Lackfarben', text: 'Lackiere deine Traktoren im Hofbuch unter Maschinen.' },
+  { need: 8, name: 'Tierfreund', gift: 'Hofhund Krümel', text: 'Krümel wohnt am Haus und läuft dir hinterher.' },
+  { need: 16, name: 'Schrauber', gift: 'Motor-Tuning', text: 'Alle deine Fahrzeuge haben 12 % mehr Kraft und Tempo.' },
+  { need: 28, name: 'Dorfheld', gift: 'Goldlack', text: 'Ein goldener Lack für besondere Traktoren.' },
+  { need: 42, name: 'Tallegende', gift: 'Heißluftballon', text: 'Ein Ballon in deinen Hoffarben schwebt über dem Tal.' },
+];
+export const PAINTS = [
+  { id: '', name: 'Original' }, { id: 'red', name: 'Mohnrot', c: ['#c43a2c', '#7f2720'] }, { id: 'blue', name: 'Kornblume', c: ['#3565b0', '#213f73'] }, { id: 'green', name: 'Tanne', c: ['#3c7a3f', '#255029'] },
+  { id: 'plum', name: 'Pflaume', c: ['#7b4a8c', '#4d2d5a'] }, { id: 'cream', name: 'Sahne', c: ['#eadfc4', '#a58d5f'] }, { id: 'gold', name: 'Gold', c: ['#e2ac22', '#8f6510'], rank: 4 },
+];
 
 // Felder: Grenzen liegen auf dem 3-m-Raster des Geländes
 export const FIELDS = [
@@ -78,18 +126,25 @@ export const SPOTS = {
   house: { x: -17.5, z: -10.5, r: 2.6 },
   coop: { x: -20, z: 9.4, r: 3.2 },
   cows: { x: -47, z: 12, r: 3.4 },
+  sheep: { x: -83, z: -10.6, r: 3.6 },
+  pig: { x: 40.5, z: 5.4, r: 3.4 },
+  fest: { x: 28.5, z: -119.5, r: 6 },
   board: { x: -11, z: -105.5, r: 3 },
   millHill: { x: -96, z: -86 },
   pond: { x: -52, z: -34, r: 13 },
 };
 export const PASTURE = { x0: -84, z0: 9, x1: -50, z1: 36 };
+export const SHEEP_PEN = { x0: -96, z0: -38, x1: -70, z1: -13 };
+export const PIG_PEN = { x0: 35, z0: 8, x1: 46, z1: 23 };
 export const COOP_PEN = { x0: -31, z0: 11, x1: -14, z1: 24 };
 
 export const VILLAGERS = [
-  { name: 'Bäckerin Rosalie', goods: ['flour', 'egg', 'milk'], text: 'Für das Dorffest backe ich, bis der Ofen glüht.' },
+  { name: 'Bäckerin Rosalie', goods: ['flour', 'egg', 'milk'], text: 'Morgen früh stehen alle Schlange. Ich backe, bis der Ofen glüht.' },
   { name: 'Wirt Anselm', goods: ['potato', 'egg', 'milk'], text: 'Meine Gäste wollen Bratkartoffeln und nichts anderes.' },
   { name: 'Müllerin Jette', goods: ['wheat', 'corn'], text: 'Die Mühle steht still. Das geht so nicht!' },
   { name: 'Imker Balduin', goods: ['sunflower'], text: 'Meine Bienen schwärmen für deine Sonnenblumen.' },
   { name: 'Lehrer Quirin', goods: ['egg', 'corn', 'potato'], text: 'Schulküche, 40 hungrige Kinder. Bitte beeilen.' },
+  { name: 'Strickerin Almut', goods: ['wool'], text: 'Vor dem Winter braucht das ganze Dorf neue Socken.' },
+  { name: 'Köchin Fenja', goods: ['truffle', 'milk'], text: 'Heute gibt es etwas Feines auf den Teller.' },
   { name: 'Ölmacherin Wencke', goods: ['sunflower', 'corn'], text: 'Kaltgepresst schmeckt es am besten.' },
 ];

@@ -64,6 +64,14 @@ kbd{font:700 .85em "Baloo 2",sans-serif;background:var(--green);color:#fff;borde
 #toasts .good{background:var(--sun);color:var(--deep)}
 #toasts .bad{background:var(--red);color:#fff}
 @keyframes drop{from{transform:translateY(-14px);opacity:0}}
+#season{display:inline-flex;gap:4px;align-items:center;margin-left:3px}#season em{font-style:normal}
+#orders .i{width:16px;height:16px;margin-right:6px;color:var(--sun)}
+#orders{max-width:min(330px,calc(100vw - 190px))}
+.racing #orders{display:none}
+#rt{font-size:30px;font-weight:800;line-height:1.15;color:var(--green);font-variant-numeric:tabular-nums}
+#count{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);font-size:min(24vw,150px);font-weight:800;line-height:1;color:var(--sun);-webkit-text-stroke:8px var(--deep);paint-order:stroke fill;opacity:0;pointer-events:none;z-index:25}
+#count.on{animation:count .95s ease-out}
+@keyframes count{0%{transform:translate(-50%,-50%) scale(1.7);opacity:0}18%{transform:translate(-50%,-50%) scale(1);opacity:1}75%{opacity:1}100%{opacity:0}}
 #fade{position:fixed;inset:0;background:#0b1526;opacity:0;pointer-events:none;transition:opacity .6s;z-index:40}
 #fade.on{opacity:1}
 
@@ -115,6 +123,10 @@ body.win-open #toasts{top:auto;bottom:calc(var(--b) + 4px)}
 .touch #acts [data-act=C] span{display:none}
 @media (max-height:460px){.touch #acts [data-act=C]{top:calc(var(--t) + 5px);right:calc(var(--r) + 156px);width:44px;height:44px}}
 @media (max-width:620px){.touch #acts [data-act=C]{top:calc(var(--t) + 180px)}}
+
+@media (max-width:620px),(max-height:460px){#season em{display:none}#orders{font-size:13.5px;max-width:min(300px,calc(100vw - 150px))}.touch #rt{font-size:24px}}
+@media (max-height:460px){.touch #orders{max-width:38vw}}
+@media (prefers-reduced-motion:reduce){#count.on{animation-timing-function:steps(1)}}
 
 /* Fenster */
 #modal{position:fixed;inset:0;background:rgba(12,28,18,.5);display:grid;place-items:center;padding:var(--t) var(--r) var(--b) var(--l);z-index:20}
@@ -190,3 +202,16 @@ svg.spark{width:84px;height:30px;overflow:visible}
 @media (max-width:760px) and (orientation:portrait){#menu{grid-template-columns:1fr;align-content:space-evenly}.sign{justify-self:center}#slots{justify-self:center}.sign h1{font-size:clamp(40px,14vw,80px)}}
 @media (max-height:460px){.slot button:first-child{min-height:54px;padding:6px 16px}#slots{gap:8px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.sub{font-size:20px;margin:20px 0 6px;color:var(--green)}
+.year{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.year span{border-radius:12px;padding:9px 6px 7px;background:#ece0c0;color:var(--soft);font-weight:700;display:grid;justify-items:center;gap:2px;line-height:1.2}
+.year .i{width:26px;height:26px}
+.year .on{color:var(--deep)}.year .spring.on{background:#f5b7c6}.year .summer.on{background:var(--sun)}.year .autumn.on{background:#eb9450}.year .winter.on{background:#b9d8ea}
+.stars,.star3{display:inline-flex;align-items:center;gap:3px;font-weight:700;white-space:nowrap}
+.stars .i,.star3 .got{color:#d99a12;fill:var(--sun)}.star3 .i{width:24px;height:24px}.star3 .i:not(.got){color:#cfc19a}
+.gifts{display:flex;flex-wrap:wrap;gap:5px 16px;font-weight:700;color:var(--green2);margin:0 0 6px 66px}
+.paints{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-weight:700;margin-top:4px}
+.paints button{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.paints button.on{box-shadow:0 0 0 3.5px var(--green)}
+@media (max-width:680px){.gifts{margin-left:0}.year .i{width:22px;height:22px}.year span{font-size:14px}}

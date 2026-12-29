@@ -1,14 +1,15 @@
 // Hof, Dorf, Mühle, Zäune, Schilder
 import * as THREE from '../vendor/three.min.js';
-import { Builder, MATS, blob, leafCards } from './geo.js';
+import { Builder, MATS, blob, leafCards, snowy } from './geo.js';
 import { heightAt } from './terrain.js';
 import { addBox, addCircle } from './colliders.js';
 import { SPOTS, PASTURE, COOP_PEN, FIELDS } from './data.js';
 import { rng } from './util.js';
 
+const snowM = snowy(MATS.m);
 const WOOD = '#7a5234', DARK = '#4b3324', CREAM = '#f1e6cd', STONE = '#a59a8a';
 
-function windowAt(B, x, y, z, ry, w = 0.9, h = 1.1, shutter = '#3f6b52', flowers = true) {
+export function windowAt(B, x, y, z, ry, w = 0.9, h = 1.1, shutter = '#3f6b52', flowers = true) {
   const c = Math.cos(ry), s = Math.sin(ry), P = (dx, dy, dz) => [x + dx * c + dz * s, y + dy, z - dx * s + dz * c], o = { ry };
   B.use('w').box(w, h, 0.06, '#6d8794', ...P(0, 0, 0.03), o); B.use('m');
   B.box(w + 0.16, 0.09, 0.14, CREAM, ...P(0, h / 2 + 0.03, 0.05), o); B.box(w + 0.22, 0.1, 0.22, CREAM, ...P(0, -h / 2 - 0.04, 0.08), o);
@@ -89,7 +90,7 @@ function cowshed(B) {
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) windowAt(B, s * w / 2, 2.2, -4.6 + i * 3.05, s * Math.PI / 2, 1, 0.8, null, false);
   B.box(3, 2.8, 0.12, '#30241c', 0, 1.4, -d / 2 - 0.02); B.box(3.3, 0.2, 0.2, CREAM, 0, 2.9, -d / 2 - 0.05);
 }
-function fence(B, x0, z0, x1, z1, { gap, col = '#a07a50', h = 1.1, collide = true } = {}) {
+export function fence(B, x0, z0, x1, z1, { gap, col = '#a07a50', h = 1.1, collide = true, cols } = {}) {
   const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 2.4)), yaw = Math.atan2(x1 - x0, z1 - z0);
   for (let i = 0; i <= n; i++) {
     const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; if (gap && t > gap[0] - 0.001 && t < gap[1] + 0.001 && !(Math.abs(t - gap[0]) < 0.03 || Math.abs(t - gap[1]) < 0.03)) continue;
@@ -100,10 +101,10 @@ function fence(B, x0, z0, x1, z1, { gap, col = '#a07a50', h = 1.1, collide = tru
     }
   }
   if (!collide) return;
-  const seg = (a, b) => { const mx = x0 + (x1 - x0) * (a + b) / 2, mz = z0 + (z1 - z0) * (a + b) / 2; addBox(mx, mz, 0.2, L * (b - a), yaw, 1.2); };
+  const seg = (a, b) => { const mx = x0 + (x1 - x0) * (a + b) / 2, mz = z0 + (z1 - z0) * (a + b) / 2; const c = addBox(mx, mz, 0.2, L * (b - a), yaw, 1.2); cols?.push(c); };
   if (gap) { if (gap[0] > 0) seg(0, gap[0]); if (gap[1] < 1) seg(gap[1], 1); } else seg(0, 1);
 }
-function lamp(B, x, z, lamps) { const y = heightAt(x, z); B.cyl(0.07, 0.1, 3.4, 6, '#2f3a35', x, y + 1.7, z); B.cyl(0.28, 0.2, 0.12, 6, '#2f3a35', x, y + 3.85, z); B.use('w').cyl(0.2, 0.14, 0.38, 6, '#e9dcb0', x, y + 3.6, z).use('m'); lamps.push([x, y + 3.6, z]); addCircle(x, z, 0.12, 3); }
+export function lamp(B, x, z, lamps) { const y = heightAt(x, z); B.cyl(0.07, 0.1, 3.4, 6, '#2f3a35', x, y + 1.7, z); B.cyl(0.28, 0.2, 0.12, 6, '#2f3a35', x, y + 3.85, z); B.use('w').cyl(0.2, 0.14, 0.38, 6, '#e9dcb0', x, y + 3.6, z).use('m'); lamps.push([x, y + 3.6, z]); addCircle(x, z, 0.12, 3); }
 
 export class Buildings {
   constructor(scene) {
@@ -135,8 +136,8 @@ export class Buildings {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 116; const c = cv.getContext('2d'); c.fillStyle = '#23503d'; c.fillRect(0, 0, 1024, 116); c.fillStyle = '#f2dfa8'; c.font = '800 84px "Baloo 2", sans-serif'; c.textAlign = 'center'; c.fillText('Landhandel im Tal', 512, 88);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 0.657), new THREE.MeshLambertMaterial({ map: t })); m.position.set(x, heightAt(x, z) + 4.75, z - 4.2); m.rotation.y = Math.PI; this.scene.add(m);
   }
-  freeze(g) { g.updateMatrixWorld(true); g.matrixAutoUpdate = false; g.traverse((o) => { o.matrixAutoUpdate = false; }); }
-  setBuilt(k, v) { const g = this.opt[k]; g.visible = v; g.userData.col.on = v; if (k === 'cowshed' && this.pastureFence) this.pastureFence.visible = true; if (this.plots?.[k]) this.plots[k].visible = !v; }
+  freeze(g) { g.updateMatrixWorld(true); g.matrixAutoUpdate = false; g.traverse((o) => { o.matrixAutoUpdate = false; if (o.material === MATS.m) o.material = snowM; }); }
+  setBuilt(k, v) { const g = this.opt[k]; g.visible = v; for (const c of g.userData.cols || [g.userData.col]) c.on = v; if (k === 'cowshed' && this.pastureFence) this.pastureFence.visible = true; if (this.plots?.[k]) this.plots[k].visible = !v; }
   church(B) {
     B.box(7, 5, 11, '#f0e6d2', 0, 2.5, -1.5, { ao: 0.25 }); B.wedge(7, 3.8, 10.96, '#f0e6d2', 0, 5, -1.5); B.gable(8.2, 4.1, 12, '#8c4a38', 0, 4.8, -1.5, { t: 0.25 });
     B.box(3.8, 10, 3.8, '#e9dcc4', 0, 5, 5, { ao: 0.2 }); B.box(4.1, 0.3, 4.1, STONE, 0, 10, 5); B.add(new THREE.ConeGeometry(3, 5.4, 4), '#7c4132', 0, 12.8, 5, { ry: Math.PI / 4 }); B.use('k').ball(0.25, '#e2b53a', 0, 15.7, 5).box(0.09, 1, 0.09, '#e2b53a', 0, 16.3, 5).use('m');
@@ -200,7 +201,7 @@ export class Buildings {
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.72), new THREE.MeshLambertMaterial({ map: tx })); pl.position.set(0, 1.55, 0.105); tg.add(pl); this.scene.add(tg); return { cv, tx, f };
     });
     // Bauplätze für kaufbare Gebäude
-    this.plots = {}; for (const [k, x, z] of [['silo', 30, -14.5], ['cowshed', -54, 0.4], ['helper', -34, -8]]) { const S = new Builder(), y = heightAt(x, z); for (const [a, b] of [[-2.6, -2.2], [2.6, -2.2], [-2.6, 2.2], [2.6, 2.2]]) { const yy = heightAt(x + a, z + b); S.box(0.1, 0.8, 0.1, WOOD, x + a, yy + 0.3, z + b); } for (const s of [-1, 1]) S.tube([x - 2.6, y + 0.6, z + s * 2.2], [x + 2.6, y + 0.6, z + s * 2.2], 0.02, '#e8c34a', 4); S.box(2.2, 0.4, 0.9, WOOD, x, y + 0.2, z, { ry: 0.3 }); S.box(2.2, 0.3, 0.9, '#a37c52', x + 0.2, y + 0.55, z, { ry: 0.5 }); const pg = S.build(); this.scene.add(pg); this.freeze(pg); this.plots[k] = pg; }
+    this.plots = {}; for (const [k, x, z] of [['silo', 30, -14.5], ['cowshed', -54, 0.4], ['helper', -34, -8], ['sheepfold', -83, -15], ['pigsty', 40.5, 12]]) { const S = new Builder(), y = heightAt(x, z); for (const [a, b] of [[-2.6, -2.2], [2.6, -2.2], [-2.6, 2.2], [2.6, 2.2]]) { const yy = heightAt(x + a, z + b); S.box(0.1, 0.8, 0.1, WOOD, x + a, yy + 0.3, z + b); } for (const s of [-1, 1]) S.tube([x - 2.6, y + 0.6, z + s * 2.2], [x + 2.6, y + 0.6, z + s * 2.2], 0.02, '#e8c34a', 4); S.box(2.2, 0.4, 0.9, WOOD, x, y + 0.2, z, { ry: 0.3 }); S.box(2.2, 0.3, 0.9, '#a37c52', x + 0.2, y + 0.55, z, { ry: 0.5 }); const pg = S.build(); this.scene.add(pg); this.freeze(pg); this.plots[k] = pg; }
   }
   drawSigns(fields) {
     this.signs.forEach((s, i) => { const c = s.cv.getContext('2d'), own = fields[i].owned; c.fillStyle = own ? '#23503d' : '#f2dfa8'; c.fillRect(0, 0, 256, 128); c.strokeStyle = own ? '#f2dfa8' : '#23503d'; c.lineWidth = 6; c.strokeRect(9, 9, 238, 110); c.fillStyle = c.strokeStyle; c.textAlign = 'center'; c.font = '800 34px "Baloo 2", sans-serif'; c.fillText(s.f.name, 128, 58, 220); c.font = '700 27px "Baloo 2", sans-serif'; c.fillText(own ? 'Feld ' + (i + 1) : s.f.price.toLocaleString('de-DE') + ' €', 128, 97, 220); s.tx.needsUpdate = true; });

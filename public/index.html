@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ackerglück</title>
-<meta name="claude:search" content="Ackerglück ist ein gemütliches 3D-Landwirtschaftsspiel für den Browser. Man fährt Traktoren und einen Mähdrescher durch ein Tal mit Hof, sechs Feldern, Dorf, Mühle und Wald, pflügt, sät, düngt, erntet und verkauft, füttert Hühner und Kühe und kauft neue Maschinen. Farming simulator, Bauernhof-Spiel, Three.js, mit Tastatur und Touch-Steuerung.">
+<meta name="claude:search" content="Ackerglück ist ein gemütliches 3D-Landwirtschaftsspiel für den Browser. Man fährt Traktoren und einen Mähdrescher durch ein Tal mit Hof, sechs Feldern, Dorf, Mühle und Wald, pflügt, sät, düngt, erntet und verkauft, füttert Hühner, Kühe, Schafe und Schweine, feiert Dorffeste durch alle vier Jahreszeiten und kauft neue Maschinen. Farming simulator, Bauernhof-Spiel, Three.js, mit Tastatur und Touch-Steuerung.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pflügen, säen, düngen, ernten, verkaufen: ein gemütliches 3D-Landwirtschaftsspiel für PC, Tablet und Handy.">
 <meta name="theme-color" content="#1d4635">
@@ -22,7 +22,7 @@
 <canvas id="c" tabindex="-1" aria-label="Spielwelt"></canvas>
 
 <div id="hud" hidden>
-  <div id="stat"><div class="money"><b id="money">0 €</b><span id="gain"></span></div><div class="meta"><span id="wx"></span><span id="clock"></span></div></div>
+  <div id="stat"><div class="money"><b id="money">0 €</b><span id="gain"></span></div><div class="meta"><span id="wx"></span><span id="clock"></span><span id="season"></span></div></div>
   <div id="tut"></div>
   <div id="orders"></div>
   <nav id="top"><button data-open="book" aria-label="Hofbuch"></button><button data-open="map" aria-label="Karte"></button><button data-open="pause" aria-label="Pause"></button></nav>
@@ -33,6 +33,7 @@
   <div id="stick"><i></i></div>
   <button id="gas" class="pedal">Gas</button><button id="rev" class="pedal">Bremse<small>Rückwärts</small></button>
 </div>
+<div id="count" aria-hidden="true"></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="modal" hidden></div>
 <div id="fade"></div>

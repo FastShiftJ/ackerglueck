@@ -97,7 +97,7 @@ export function clampToValley(o) {
 
 // Gemeinsame Texturen und Uniforms aller Shader
 export const shared = {
-  uTime: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uNoise: { value: null }, uMask: { value: null }, uHeight: { value: null },
+  uTime: { value: 0 }, uSeason: { value: new THREE.Vector4(0, 0, 0, 0) }, uWet: { value: 0 }, uWind: { value: 1 }, uNoise: { value: null }, uMask: { value: null }, uHeight: { value: null },
   uPush: { value: new THREE.Vector4(0, 0, 0, 0) }, uPush2: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
 export function buildSharedTextures(aniso) {
@@ -143,17 +143,20 @@ export function terrainMesh() {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   const mat = new THREE.MeshLambertMaterial();
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uNoise: shared.uNoise, uMask: shared.uMask, uWet: shared.uWet });
+    Object.assign(s.uniforms, { uNoise: shared.uNoise, uMask: shared.uMask, uWet: shared.uWet, uSeason: shared.uSeason });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vW; uniform sampler2D uNoise, uMask; uniform float uWet;`)
+      varying vec3 vW; uniform sampler2D uNoise, uMask; uniform float uWet; uniform vec4 uSeason;`)
       .replace('#include <color_fragment>', `
       vec4 m = texture2D(uMask, vW.xz / ${WORLD}.0 + 0.5);
       vec4 n1 = texture2D(uNoise, vW.xz * 0.013), n2 = texture2D(uNoise, vW.xz * 0.11), n3 = texture2D(uNoise, vW.xz * 0.47);
       vec3 grass = mix(vec3(0.095,0.185,0.030), vec3(0.215,0.305,0.052), n1.r);
       grass = mix(grass, vec3(0.34,0.32,0.075), smoothstep(0.52,0.8,n1.g*0.6+n2.r*0.4) * 0.55);
+      grass = mix(grass, grass * vec3(0.80,1.16,0.85), uSeason.x);
+      grass = mix(grass, mix(vec3(0.215,0.185,0.052), vec3(0.33,0.245,0.070), n1.r), uSeason.y * 0.78);
       grass *= 0.72 + 0.56 * n3.g;
       vec3 floorC = mix(vec3(0.085,0.105,0.03), vec3(0.19,0.13,0.055), n2.r) * (0.7 + 0.6*n3.g);
+      floorC = mix(floorC, mix(vec3(0.36,0.135,0.030), vec3(0.42,0.255,0.040), n3.r) * (0.6 + 0.8*n3.g), uSeason.y * smoothstep(0.36,0.60,n2.g) * 0.85);
       vec3 col = mix(grass, floorC, m.a * 0.85);
       float d = (1.0 - m.g) * 2.0 + (n2.g - 0.5) * 0.32;
       float road = smoothstep(1.12, 0.9, d);
@@ -167,6 +170,9 @@ export function terrainMesh() {
       yardC = mix(yardC, grass, smoothstep(0.62,0.78,n2.g)*0.45);
       col = mix(col, yardC, smoothstep(0.3,0.7,m.b + (n2.g-0.5)*0.3));
       col *= mix(1.0, 0.62, uWet * (0.5 + 0.5*max(road, m.b)));
+      float snow = smoothstep(0.0, 0.42, uSeason.z * 1.45 - (n2.g*0.55 + n3.g*0.30 + n1.g*0.15) * 1.02);
+      snow *= 1.0 - max(road * (0.42 + 0.5*rut) , smoothstep(0.3,0.7,m.b) * (0.35 + 0.5*smoothstep(0.42,0.6,n2.g)));
+      col = mix(col, vec3(0.47,0.53,0.62) * (0.86 + 0.24*n3.g), snow * 0.96);
       diffuseColor.rgb = col;`);
   };
   const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;

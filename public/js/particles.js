@@ -2,12 +2,12 @@
 import * as THREE from '../vendor/three.min.js';
 import { heightAt, shared } from './terrain.js';
 
-const MAX = 700, _c = new THREE.Color();
+const MAX = 1000, _c = new THREE.Color();
 export class Particles {
   constructor(scene) {
     this.n = MAX; this.p = new Float32Array(MAX * 3); this.v = new Float32Array(MAX * 3); this.c = new Float32Array(MAX * 4); this.s = new Float32Array(MAX); this.k = new Float32Array(MAX); this.life = new Float32Array(MAX); this.max = new Float32Array(MAX); this.gr = new Float32Array(MAX); this.g = new Float32Array(MAX); this.a0 = new Float32Array(MAX); this.i = 0; this.scale = 1;
     const g = (this.geo = new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aC', new THREE.BufferAttribute(this.c, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aS', new THREE.BufferAttribute(this.s, 1).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aK', new THREE.BufferAttribute(this.k, 1).setUsage(THREE.DynamicDrawUsage));
-    this.u = { uH: { value: 800 }, uL: { value: 1 } }; const m = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, vertexShader: 'attribute vec4 aC; attribute float aS,aK; varying vec4 vC; varying float vK; uniform float uH; void main(){ vC=aC; vK=aK; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mv; gl_PointSize=min(aS*uH/max(0.1,-mv.z),300.0); if(aC.a<=0.003) gl_Position=vec4(2.0,2.0,2.0,1.0); }', fragmentShader: 'varying vec4 vC; varying float vK; uniform float uL; void main(){ vec2 q=gl_PointCoord-0.5; float d=length(q)*2.0; float a=vK>0.5? step(d,0.85) : smoothstep(1.0,0.1,d); if(a<0.01) discard; vec3 c=vC.rgb*(1.0+(0.5-gl_PointCoord.y)*0.35)*uL; gl_FragColor=vec4(c,vC.a*a); }' });
+    this.u = { uH: { value: 800 }, uL: { value: 1 } }; const m = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, vertexShader: 'attribute vec4 aC; attribute float aS,aK; varying vec4 vC; varying float vK; uniform float uH; void main(){ vC=aC; vK=aK; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mv; gl_PointSize=min(aS*uH/max(0.1,-mv.z),300.0); if(aC.a<=0.003) gl_Position=vec4(2.0,2.0,2.0,1.0); }', fragmentShader: 'varying vec4 vC; varying float vK; uniform float uL; void main(){ vec2 q=gl_PointCoord-0.5; float d=length(q)*2.0; float a=vK>1.5? pow(max(0.0,1.0-d),0.8) : vK>0.5? step(d,0.85) : smoothstep(1.0,0.1,d); if(a<0.01) discard; vec3 c=vK>1.5? mix(vC.rgb*1.3,vec3(1.0),smoothstep(0.45,0.0,d)*0.7) : vC.rgb*(1.0+(0.5-gl_PointCoord.y)*0.35)*uL; gl_FragColor=vec4(c,vC.a*a); }' });
     this.mesh = new THREE.Points(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; scene.add(this.mesh); this.makeRain(scene); this.makeTracks(scene); this.makeBlobs(scene);
   }
   add(x, y, z, vx, vy, vz, col, size, life, { grow = 0, grav = 0, alpha = 0.5, solid = 0 } = {}) {

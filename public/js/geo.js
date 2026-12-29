@@ -101,12 +101,36 @@ export const MATS = {
   b: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xff9a1a, emissiveIntensity: 0.1 }), // Rundumleuchte
 };
 
+// Farben im Jahreslauf: uSeason = (Frühling, Herbst, Schnee)
+const FALL = 'vec3 fall = mix(mix(vec3(0.62,0.17,0.035), vec3(0.72,0.33,0.045), smoothstep(0.2,0.55,vVar)), vec3(0.74,0.52,0.075), smoothstep(0.55,0.85,vVar)) * (0.45 + lum*2.6) * (0.75 + tn*0.5);';
+const SNOWY = (lo, k) => `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52,0.58,0.66), uSeason.z * ${k} * smoothstep(${lo}, ${lo} + 0.55, vUp + (tn-0.5)*0.7));`;
+const SEASON_GLSL = {
+  dec: `${FALL} diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(0.96,1.14,0.85), green*uSeason.x); diffuseColor.rgb = mix(diffuseColor.rgb, fall, green*uSeason.y); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.17,0.135,0.115), vec3(0.46,0.50,0.56), smoothstep(0.42,0.74,tn+vUp*0.2)), green*uSeason.z*0.94); ${SNOWY('0.3', '0.8')}`,
+  ever: SNOWY('0.30', '0.86'),
+  blossom: `${FALL} diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.80,0.46,0.54), vec3(0.92,0.80,0.82), smoothstep(0.35,0.65,tn)), green*uSeason.x*0.9); diffuseColor.rgb = mix(diffuseColor.rgb, fall, green*uSeason.y*0.85); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.17,0.135,0.115), vec3(0.46,0.50,0.56), smoothstep(0.42,0.74,tn+vUp*0.2)), uSeason.z*0.92);`,
+  bush: `${FALL} diffuseColor.rgb = mix(diffuseColor.rgb, fall*0.8, green*uSeason.y*smoothstep(0.25,0.6,vVar)); ${SNOWY('0.0', '0.88')}`,
+  crop: SNOWY('0.35', '0.5'),
+};
+// Schneehaube auf Dächern, Zäunen und Steinen
+export function snowy(src) {
+  const m = src.clone(); m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uSeason: shared.uSeason, uNoise: shared.uNoise });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN, vWQ;').replace('#include <project_vertex>', `#include <project_vertex>
+      mat4 sMat = modelMatrix;
+      #ifdef USE_INSTANCING
+        sMat = modelMatrix * instanceMatrix;
+      #endif
+      vWN = mat3(sMat) * normal; vWQ = (sMat * vec4(transformed,1.0)).xyz;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN, vWQ; uniform vec4 uSeason; uniform sampler2D uNoise;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat sn = texture2D(uNoise, vWQ.xz*0.23 + vWQ.y*0.05).g; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62,0.68,0.76), smoothstep(0.35,0.6,normalize(vWN).y) * smoothstep(0.0,0.35,uSeason.z*1.4 - sn*0.95));');
+  }; m.customProgramCacheKey = () => 'snowy'; return m;
+}
 // Pflanzenmaterial: Wind, Ausweichen vor Fahrzeugen, weiche Farbvariation pro Pflanze
-export function plantMaterial({ sway = 0.12, push = false, vary = 0.22, side = THREE.DoubleSide, tree = false } = {}) {
+export function plantMaterial({ sway = 0.12, push = false, vary = 0.22, side = THREE.DoubleSide, tree = false, leaf = 'crop' } = {}) { // leaf: Verhalten übers Jahr (dec = Laubbaum, ever = Nadelbaum, blossom = Obstbaum, bush, crop)
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side });
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uTime: shared.uTime, uWind: shared.uWind, uPush: shared.uPush, uPush2: shared.uPush2, uNoise: shared.uNoise });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime,uWind; uniform vec4 uPush,uPush2; varying float vVar; varying vec3 vWP;')
+    Object.assign(s.uniforms, { uTime: shared.uTime, uWind: shared.uWind, uPush: shared.uPush, uPush2: shared.uPush2, uNoise: shared.uNoise, uSeason: shared.uSeason });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime,uWind; uniform vec4 uPush,uPush2; varying float vVar, vUp; varying vec3 vWP;')
       .replace('#include <project_vertex>', `
       vec4 wp = vec4(transformed,1.0);
       #ifdef USE_INSTANCING
@@ -114,7 +138,7 @@ export function plantMaterial({ sway = 0.12, push = false, vary = 0.22, side = T
       #else
         vec3 ip = modelMatrix[3].xyz;
       #endif
-      vVar = fract(sin(dot(ip.xz, vec2(12.9898,78.233))) * 43758.5453);
+      vUp = normalize(normal).y; vVar = fract(sin(dot(ip.xz, vec2(12.9898,78.233))) * 43758.5453);
       float hgt = max(0.0, wp.y - ip.y);
       float gust = sin(uTime*1.3 + ip.x*0.11 + ip.z*0.07) * 0.6 + sin(uTime*2.7 + ip.x*0.31 - ip.z*0.23 + vVar*3.0)*0.4;
       ${tree ? `float bend = hgt*hgt*0.0016*uWind; wp.x += (gust+0.5)*bend; wp.z += gust*bend*0.6;
@@ -126,13 +150,15 @@ export function plantMaterial({ sway = 0.12, push = false, vary = 0.22, side = T
         wp.xz += normalize(dv+0.001) * pf * hgt * 0.7; wp.y -= pf * hgt * 0.65;` : ''}
       vWP = wp.xyz;
       vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vVar; varying vec3 vWP; uniform sampler2D uNoise;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vVar, vUp; varying vec3 vWP; uniform sampler2D uNoise; uniform vec4 uSeason;')
       .replace('#include <color_fragment>', `#include <color_fragment>
+      float green = step(diffuseColor.r, diffuseColor.g*0.995) * step(diffuseColor.b, diffuseColor.g), lum = diffuseColor.g;
       diffuseColor.rgb *= ${(1 - vary).toFixed(2)} + vVar * ${(vary * 2).toFixed(2)};
-      ${tree ? 'float tn = texture2D(uNoise, vWP.xz*0.21 + vWP.y*0.17).g; diffuseColor.rgb *= 0.68 + tn*0.68; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(1.22,1.02,0.62), smoothstep(0.55,1.0,vVar)*0.8);' : ''}`)
+      ${tree ? 'float tn = texture2D(uNoise, vWP.xz*0.21 + vWP.y*0.17).g; diffuseColor.rgb *= 0.68 + tn*0.68; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(1.22,1.02,0.62), smoothstep(0.55,1.0,vVar)*0.8);' : 'float tn = texture2D(uNoise, vWP.xz*0.21 + vWP.y*0.17).g;'}
+      ${SEASON_GLSL[leaf]}`)
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
   };
-  mat.customProgramCacheKey = () => `plant${sway}|${push}|${vary}|${tree}`;
+  mat.customProgramCacheKey = () => `plant${sway}|${push}|${vary}|${tree}|${leaf}`;
   return mat;
 }
 

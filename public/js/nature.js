@@ -1,14 +1,16 @@
 // Wald, Büsche, Steine, Blumen und Gras (alles Instancing)
 import * as THREE from '../vendor/three.min.js';
-import { Builder, plantMaterial, blob, leafCards, blade, newPart, partGeo } from './geo.js';
+import { Builder, plantMaterial, snowy, blob, leafCards, blade, newPart, partGeo } from './geo.js';
 import { heightAt, forestAt, roadDist, maskAt, shared, WORLD, STEP, N, HALF } from './terrain.js';
 import { addCircle } from './colliders.js';
-import { FIELDS, SPOTS, PASTURE, ROADS } from './data.js';
+import { FIELDS, SPOTS, PASTURE, SHEEP_PEN, PIG_PEN, FEST_SPOT } from './data.js';
 import { rng, rectDist, dist2, noise } from './util.js';
 
-const treeMat = plantMaterial({ tree: true, vary: 0.16 });
-const bushMat = plantMaterial({ sway: 0.03, vary: 0.2 });
-const rockMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const TM = (leaf) => plantMaterial({ tree: true, vary: 0.16, leaf }), decMat = TM('dec'), treeMats = { oak: decMat, birch: decMat, fir: TM('ever'), apple: TM('blossom') };
+const bushMat = plantMaterial({ sway: 0.03, vary: 0.2, leaf: 'bush' });
+const rockMat = snowy(new THREE.MeshLambertMaterial({ vertexColors: true }));
+// Plätze, die später bebaut werden: hier wächst kein Baum
+const reserved = (x, z) => [SHEEP_PEN, PIG_PEN].some((p) => rectDist(x, z, p.x0, p.z0, p.x1, p.z1) < 3) || dist2(x, z, FEST_SPOT.x, FEST_SPOT.z) < 8;
 
 function oak(lo) {
   const R = rng(3), B = new Builder(), C = [0, 5.2, 0];
@@ -66,7 +68,7 @@ export class Nature {
       if (rectDist(x, z, SPOTS.mill.x - 8, SPOTS.mill.z - 8, SPOTS.mill.x + 8, SPOTS.mill.z + 8) < 2) return false;
       return true;
     };
-    const place = (k, x, z, s) => { list.push({ k, x, z, s, r: R() * 6.28 }); if (dist2(x, z, 0, 0) < 200) addCircle(x, z, kinds[k][1] * s, 5); };
+    const place = (k, x, z, s) => { const r = R() * 6.28; if (reserved(x, z)) return; list.push({ k, x, z, s, r }); if (dist2(x, z, 0, 0) < 200) addCircle(x, z, kinds[k][1] * s, 5); };
     // dichter Wald auf versetztem Raster
     for (let x = -262; x < 262; x += 6.2) for (let z = -262; z < 262; z += 6.2) {
       const px = x + R.range(-2.6, 2.6), pz = z + R.range(-2.6, 2.6), f = forestAt(px, pz), r = Math.hypot(px, pz);
@@ -84,7 +86,7 @@ export class Nature {
     const CS = 60, map = new Map(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
     for (const t of list) { const k = Math.floor(t.x / CS) + '|' + Math.floor(t.z / CS) + '|' + t.k; if (!map.has(k)) map.set(k, []); map.get(k).push(t); }
     for (const [k, l] of map) {
-      const kind = l[0].k, mesh = new THREE.InstancedMesh(this.geo[kind][1], treeMat, l.length); let cx = 0, cz = 0;
+      const kind = l[0].k, mesh = new THREE.InstancedMesh(this.geo[kind][1], treeMats[kind], l.length); let cx = 0, cz = 0;
       l.forEach((t, i) => { cx += t.x; cz += t.z; m4.compose(p.set(t.x, heightAt(t.x, t.z) - 0.12, t.z), q.setFromAxisAngle(up, t.r), sc.set(t.s, t.s * (0.92 + (i % 5) * 0.05), t.s)); mesh.setMatrixAt(i, m4); });
       mesh.computeBoundingSphere(); cx = mesh.boundingSphere.center.x; cz = mesh.boundingSphere.center.z;
       mesh.receiveShadow = true; scene.add(mesh); this.chunks.push({ mesh, kind, cx, cz, lo: true });
@@ -93,7 +95,7 @@ export class Nature {
       const L = []; let guard = n * 30;
       while (L.length < n && guard--) { const x = R.range(-185, 185), z = R.range(-180, 180); if (ok(x, z)) L.push([x, z]); }
       const im = new THREE.InstancedMesh(geo, mat, L.length);
-      L.forEach(([x, z], i) => { const s = R.range(smin, smax); m4.compose(p.set(x, heightAt(x, z) - 0.05, z), q.setFromAxisAngle(up, R() * 6.28), sc.set(s, s, s)); im.setMatrixAt(i, m4); if (col) addCircle(x, z, col * s, 0.8); });
+      L.forEach(([x, z], i) => { const s = R.range(smin, smax) * (reserved(x, z) ? 0.001 : 1); m4.compose(p.set(x, heightAt(x, z) - 0.05, z), q.setFromAxisAngle(up, R() * 6.28), sc.set(s, s, s)); im.setMatrixAt(i, m4); if (col && s > 0.01) addCircle(x, z, col * s, 0.8); });
       im.computeBoundingSphere(); im.castShadow = false; im.receiveShadow = true; im.userData.cast = cast; scene.add(im); return im;
     };
     // Büsche blockweise, damit nur die sichtbaren gezeichnet werden
@@ -115,11 +117,11 @@ export class Nature {
     const P = SPOTS.pond, g = new THREE.CircleGeometry(P.r + 2.5, 40); g.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshStandardMaterial({ color: '#4d7f7c', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.86, envMapIntensity: 1.3 });
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uTime: shared.uTime, uNoise: shared.uNoise });
+      Object.assign(s.uniforms, { uTime: shared.uTime, uNoise: shared.uNoise, uSeason: shared.uSeason });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position.xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vP; uniform float uTime; uniform sampler2D uNoise;')
-        .replace('#include <normal_fragment_maps>', 'vec2 rp = texture2D(uNoise, vP*0.05+uTime*0.008).rg + texture2D(uNoise, vP*0.09-uTime*0.011).gr - 1.0; normal = normalize(normal + (viewMatrix*vec4(rp.x,0.,rp.y,0.)).xyz*0.35);')
-        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat rd = length(vP); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05,0.16,0.17), smoothstep(12.0,4.0,rd)*0.8);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vP; uniform float uTime; uniform sampler2D uNoise; uniform vec4 uSeason;')
+        .replace('#include <normal_fragment_maps>', 'vec2 rp = texture2D(uNoise, vP*0.05+uTime*0.008).rg + texture2D(uNoise, vP*0.09-uTime*0.011).gr - 1.0; normal = normalize(normal + (viewMatrix*vec4(rp.x,0.,rp.y,0.)).xyz*0.35*(1.0-uSeason.z*0.9));')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat rd = length(vP); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05,0.16,0.17), smoothstep(12.0,4.0,rd)*0.8); float ic = texture2D(uNoise, vP*0.06).g; diffuseColor = mix(diffuseColor, vec4(mix(vec3(0.36,0.47,0.54), vec3(0.62,0.70,0.76), smoothstep(0.42,0.62,ic)), 1.0), uSeason.z);');
     };
     const m = new THREE.Mesh(g, mat); m.position.set(P.x, -0.55, P.z); m.receiveShadow = true; this.scene.add(m);
   }
@@ -131,25 +133,25 @@ export class Nature {
       g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 4)); g.instanceCount = max;
       const u = { uC: { value: new THREE.Vector2() }, uS: { value: size } }, mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
       mat.onBeforeCompile = (s) => {
-        Object.assign(s.uniforms, u, { uTime: shared.uTime, uWind: shared.uWind, uMask: shared.uMask, uHeight: shared.uHeight, uPush: shared.uPush, uNoise: shared.uNoise });
+        Object.assign(s.uniforms, u, { uTime: shared.uTime, uWind: shared.uWind, uMask: shared.uMask, uHeight: shared.uHeight, uPush: shared.uPush, uNoise: shared.uNoise, uSeason: shared.uSeason });
         s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-          attribute vec4 aOff; uniform vec2 uC; uniform float uS,uTime,uWind; uniform sampler2D uMask,uHeight,uNoise; uniform vec4 uPush; varying vec3 vTint;`)
+          attribute vec4 aOff; uniform vec2 uC; uniform float uS,uTime,uWind; uniform sampler2D uMask,uHeight,uNoise; uniform vec4 uPush,uSeason; varying vec3 vTint;`)
           .replace('#include <begin_vertex>', `
           vec2 gp = uC + mod(aOff.xy - uC + uS*0.5, uS) - uS*0.5;
           vec4 gm = texture2D(uMask, gp/${WORLD}.0 + 0.5);
           float gh = texture2D(uHeight, ((gp + ${HALF}.0)/${STEP}.0 + 0.5)/${N}.0).r;
           float gd = length(gp - uC)/(uS*0.5);
           float gs = smoothstep(aOff.w*0.75, aOff.w*0.75+0.18, gm.r) * smoothstep(1.0,0.72,gd) * (0.7+0.6*fract(aOff.w*17.3));
-          ${kind === 'flower' ? 'gs *= smoothstep(0.50,0.60,texture2D(uNoise, gp*0.017+0.3).r);' : ''}
+          ${kind === 'flower' ? 'gs *= smoothstep(0.50-uSeason.x*0.07,0.60-uSeason.x*0.07,texture2D(uNoise, gp*0.017+0.3).r) * (1.0+uSeason.x*0.25) * step(uSeason.y*0.8+uSeason.z, fract(aOff.w*31.7));' : 'gs *= 1.0 - 0.42*uSeason.z;'}
           float cs = cos(aOff.z), sn = sin(aOff.z); vec3 transformed = position * gs; transformed.xz = mat2(cs,sn,-sn,cs) * transformed.xz;
           float gu = sin(uTime*1.6 + gp.x*0.23 + gp.y*0.17) + 0.5*sin(uTime*3.1 + gp.x*0.7);
-          transformed.x += (gu+0.6)*position.y*0.16*uWind; transformed.z += gu*position.y*0.09*uWind;
+          float sy = position.y*min(1.0, gs*2.0); transformed.x += (gu+0.6)*sy*0.16*uWind; transformed.z += gu*sy*0.09*uWind;
           vec2 dv = gp - uPush.xz; float pf = smoothstep(uPush.w, uPush.w*0.4, length(dv))*step(0.01,uPush.w); transformed.y *= 1.0-0.75*pf;
           transformed += vec3(gp.x, gh, gp.y);
           vec4 gn = texture2D(uNoise, gp*0.013);
-          vTint = ${kind === 'flower' ? 'vec3(1.0)' : 'mix(vec3(0.78,0.92,0.72), vec3(1.25,1.12,0.92), gn.r) * (0.82 + 0.36*fract(aOff.w*7.7))'};`);
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint;')
-          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vTint;')
+          vTint = ${kind === 'flower' ? 'vec3(1.0)' : 'mix(vec3(0.78,0.92,0.72), vec3(1.25,1.12,0.92), gn.r) * (0.82 + 0.36*fract(aOff.w*7.7)); vTint = mix(vTint, vTint*vec3(0.80,1.10,0.85), uSeason.x); vTint = mix(vTint, vTint*vec3(1.75,0.98,0.72), uSeason.y*0.85)'};`);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint; uniform vec4 uSeason;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vTint; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42,0.44,0.44), uSeason.z*0.7);')
           .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
       };
       const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; this.scene.add(m);

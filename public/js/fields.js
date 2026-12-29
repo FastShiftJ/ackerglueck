@@ -38,10 +38,10 @@ export class Field {
     const t = (this.texture = new THREE.DataTexture(this.tex, this.W, this.D)); t.magFilter = t.minFilter = THREE.LinearFilter;
     const alongX = w >= d, mat = new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uNoise: shared.uNoise, uWet: shared.uWet, uState: { value: t }, uRect: { value: new THREE.Vector4(this.x0, this.z0, w, d) }, uAx: { value: alongX ? 1 : 0 } });
+      Object.assign(s.uniforms, { uNoise: shared.uNoise, uWet: shared.uWet, uSeason: shared.uSeason, uState: { value: t }, uRect: { value: new THREE.Vector4(this.x0, this.z0, w, d) }, uAx: { value: alongX ? 1 : 0 } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vW; uniform sampler2D uNoise, uState; uniform vec4 uRect; uniform float uWet, uAx; float furrow; float fAmt;`)
+        varying vec3 vW; uniform sampler2D uNoise, uState; uniform vec4 uRect; uniform float uWet, uAx; uniform vec4 uSeason; float furrow; float fAmt;`)
         .replace('#include <color_fragment>', `
         vec2 uv = (vW.xz - uRect.xy) / uRect.zw;
         vec4 n1 = texture2D(uNoise, vW.xz*0.021), n2 = texture2D(uNoise, vW.xz*0.13), n3 = texture2D(uNoise, vW.xz*0.61);
@@ -54,6 +54,7 @@ export class Field {
         // Brache: Gras und Kräuter
         vec3 fallow = mix(vec3(0.175,0.190,0.055), vec3(0.36,0.31,0.115), n1.r*0.7+n2.r*0.3) * (0.68+0.64*n3.g);
         fallow = mix(fallow, vec3(0.30,0.215,0.115)*(0.7+0.6*n3.g), smoothstep(0.46,0.66,n2.g)*0.72);
+        fallow = mix(fallow, fallow*vec3(0.80,1.12,0.85), uSeason.x); fallow = mix(fallow, fallow*vec3(1.25,0.98,0.80), uSeason.y);
         // Stoppeln
         vec3 stub = mix(vec3(0.55,0.42,0.17), vec3(0.72,0.57,0.26), n2.r) * (0.7+0.6*n3.g) * (1.0 - 0.28*(1.0-far)*smoothstep(0.1,-0.6,f2));
         // Frisch gepflügt
@@ -69,6 +70,9 @@ export class Field {
         float worked = max(a.r, a.g);
         col *= mix(1.0, 0.56, uWet*(0.55+0.45*worked));
         furrow = worked * (1.0-far) * (1.0-a.g*0.72); fAmt = cos(across*6.28318/mix(0.52,0.25,a.g));
+        float snow = smoothstep(0.0, 0.42, uSeason.z * 1.4 - (n2.g*0.55 + n3.g*0.30 + n1.g*0.15) * 1.05);
+        snow *= mix(0.95, 0.42 + 0.38*(1.0-far)*smoothstep(-0.2,0.9,mix(f1,f2,a.g)), worked);
+        col = mix(col, vec3(0.47,0.53,0.62) * (0.86 + 0.24*n3.g), snow);
         diffuseColor.rgb = col;`)
         .replace('#include <normal_fragment_maps>', `
         vec3 ax = mix(vec3(1.,0.,0.), vec3(0.,0.,1.), uAx);
@@ -122,13 +126,13 @@ export class Field {
     T[t] = v & PLOWED ? 255 : 0; T[t + 1] = v & SOWN ? 255 : 0; T[t + 2] = v & FERT ? 255 : 0; T[t + 3] = v & STUBBLE ? 255 : 0;
     this.dirtyTex = true; this.dirtyStats = true;
   }
-  growTick(dt, rain) {
+  growTick(dt, rain, mul) { // mul: Tempo je Sorte (Jahreszeit)
     const { w, d, W } = this; let any = false;
     for (let cj = 0; cj < d; cj++) for (let ci = 0; ci < w; ci++) {
       const c = cj * w + ci, a = cj * 2 * W + ci * 2, C = this.cells, o = C[a] | C[a + 1] | C[a + W] | C[a + W + 1];
       if (!(o & SOWN)) continue; const g = this.grow[c]; if (g >= 1) continue;
       const v = 0.92 + 0.16 * hash2(ci + this.i * 97, cj);
-      const n = Math.min(1, g + dt / CROPS[this.crop[c]].grow * (o & FERT ? FERT_SPEED : 1) * (1 + (RAIN_SPEED - 1) * rain) * v * this.boost);
+      const n = Math.min(1, g + dt / CROPS[this.crop[c]].grow * (o & FERT ? FERT_SPEED : 1) * (1 + (RAIN_SPEED - 1) * rain) * v * this.boost * (mul ? mul[this.crop[c]] : 1));
       this.grow[c] = n; any = true; if (stageOf(n) !== stageOf(g)) this.chunkAt(ci, cj).dirty = true;
     }
     this.growing = any; if (any) this.dirtyStats = true;

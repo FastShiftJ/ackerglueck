@@ -21,8 +21,8 @@ function seatWheel(B, y, z, col) { // Lenkrad + Säule separat, damit es sich dr
 function steeringWheel(M, y, z) { const B = new Builder(); B.torus(0.21, 0.022, BLK, 0, 0, 0, {}, 6, 20); for (let i = 0; i < 3; i++) B.box(0.03, 0.2, 0.015, GREY, Math.sin(i * 2.09) * 0.1, Math.cos(i * 2.09) * 0.1, 0, { rz: -i * 2.09 }); B.cyl(0.04, 0.04, 0.03, 8, GREY, 0, 0, 0, { rx: Math.PI / 2 }); const h = new THREE.Group(); h.position.set(0, y, z); h.rotation.x = 0.85; const g = B.build(false); h.add(g); M.body.add(h); M.steerWheel = g; }
 const newModel = () => { const M = { root: new THREE.Group(), body: new THREE.Group() }; M.root.add(M.body); return M; };
 
-function tractorOld() { // Brummel B28: rundliche Haube, offener Sitz
-  const M = newModel(), B = new Builder(), C = '#3f8f8b', C2 = '#2f6f70', R = '#c9502f', L = 2.15;
+function tractorOld(C = '#3f8f8b', C2 = '#2f6f70') { // Brummel B28: rundliche Haube, offener Sitz
+  const M = newModel(), B = new Builder(), R = '#c9502f', L = 2.15;
   B.use('m').rbox(0.5, 0.42, 2.7, 0.08, '#3c3f3e', 0, 0.78, 0.95); B.box(1.35, 0.16, 0.2, '#35383a', 0, 0.52, L); B.cyl(0.13, 0.13, 1.5, 8, '#35383a', 0, 0.68, 0, { rz: Math.PI / 2 }); B.rbox(0.62, 0.55, 0.7, 0.12, '#45484a', 0, 0.8, 0.05);
   B.use('p').rbox(0.74, 0.62, 1.75, 0.24, C, 0, 1.18, 1.42); B.cyl(0.35, 0.35, 0.16, 18, C2, 0, 1.17, 2.27, { rx: Math.PI / 2, sy: 1 }); B.rbox(0.66, 0.78, 0.2, 0.09, C, 0, 1.1, 2.26);
   B.box(0.06, 0.05, 1.7, '#e8dfc6', 0.375, 1.3, 1.42); B.box(0.06, 0.05, 1.7, '#e8dfc6', -0.375, 1.3, 1.42);
@@ -53,8 +53,8 @@ function cabin(B, C, { w = 1.5, h = 1.45, d = 1.45, y = 1.5, z = 0.1, roof = '#e
 }
 function dash(B, y, z, C) { B.use('m').rbox(0.72, 0.3, 0.24, 0.07, '#2c2f30', 0, y, z); B.rbox(0.5, 0.16, 0.03, 0.01, '#16302c', 0, y + 0.07, z - 0.125); for (let i = 0; i < 4; i++) B.box(0.07, 0.07, 0.01, ['#9fd37a', '#ffd15c', '#ff8a5c', '#9fd37a'][i], -0.16 + i * 0.105, y + 0.07, z - 0.145); B.rbox(0.14, 0.42, 0.7, 0.05, '#34373a', -0.45, y - 0.12, z - 0.62); B.tube([-0.45, y + 0.05, z - 0.4], [-0.45, y + 0.24, z - 0.35], 0.018, BLK); B.ball(0.04, C, -0.45, y + 0.26, z - 0.35, {}, 6, 5); }
 function fender(B, C, x, y, z, r, w, a0 = 0.1, a1 = 0.95) { for (const s of [-1, 1]) { const pts = [], n = 10; for (let i = 0; i <= n; i++) { const a = Math.PI * (a0 + (a1 - a0) * i / n); pts.push([z + Math.cos(a) * r, y + Math.sin(a) * r]); } for (let i = n; i >= 0; i--) { const a = Math.PI * (a0 + (a1 - a0) * i / n); pts.push([z + Math.cos(a) * (r - 0.06), y + Math.sin(a) * (r - 0.06)]); } B.extrude(pts, w, C, s * x, 0, 0); } }
-function tractorMid() { // Kornfried K95
-  const M = newModel(), B = new Builder(), C = '#b9382c', C2 = '#7d2a26', W = '#efe7d3', L = 2.55;
+function tractorMid(C = '#b9382c', C2 = '#7d2a26') { // Kornfried K95
+  const M = newModel(), B = new Builder(), W = '#efe7d3', L = 2.55;
   B.use('m').rbox(0.6, 0.5, 3.1, 0.08, '#35383a', 0, 0.92, 1.15); B.box(1.5, 0.2, 0.26, '#35383a', 0, 0.66, L); B.cyl(0.17, 0.17, 1.7, 8, '#35383a', 0, 0.9, 0, { rz: Math.PI / 2 }); B.rbox(0.8, 0.7, 0.9, 0.1, '#404446', 0, 1, 0);
   B.use('p').rbox(0.92, 0.74, 2.0, 0.16, C, 0, 1.52, 1.95, { taper: [0.9, 1] }); B.rbox(0.86, 0.6, 0.26, 0.1, C2, 0, 1.44, 2.93); B.box(0.95, 0.09, 1.7, W, 0, 1.5, 1.95); B.rbox(0.5, 0.34, 0.35, 0.05, '#2f3234', 0, 0.95, 3.0);
   B.use('m'); B.rbox(0.62, 0.42, 0.08, 0.04, '#1d1f20', 0, 1.42, 3.05); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) B.box(0.03, 0.2, 0.09, '#2a1715', s * 0.455, 1.36, 1.5 + i * 0.17);
@@ -67,8 +67,8 @@ function tractorMid() { // Kornfried K95
   M.body.add(B.build()); steeringWheel(M, 1.98, 0.5); addWheels(M, [[0.93, 0, 0.9, 0.46, W, 0, 20], [-0.93, 0, 0.9, 0.46, W, 0, 20], [0.84, L, 0.6, 0.34, W, 1, 16], [-0.84, L, 0.6, 0.34, W, 1, 16]]);
   return Object.assign(M, { eye: [0, 2.42, -0.02], look: 0.14, exhaust: [-0.52, 3.05, 1.05], hitch: [0, 0.55, -1.15], lamp: [0, 1.7, 3.1], seat: [0, 1.4, -0.12], len: 3.8, circles: [[0.1, 1.25], [2.3, 1.05]], cam: 8.8, tw: [0.93, 0.46] });
 }
-function tractorBig() { // Talwerk Titan 240
-  const M = newModel(), B = new Builder(), C = '#26436e', C2 = '#182c4a', O = '#ef8f2c', L = 2.95;
+function tractorBig(C = '#26436e', C2 = '#182c4a') { // Talwerk Titan 240
+  const M = newModel(), B = new Builder(), O = '#ef8f2c', L = 2.95;
   B.use('m').rbox(0.8, 0.62, 3.8, 0.08, '#2f3234', 0, 1.1, 1.4); B.box(1.9, 0.26, 0.34, '#2f3234', 0, 0.85, L); B.cyl(0.22, 0.22, 2, 8, '#2f3234', 0, 1.08, 0, { rz: Math.PI / 2 }); B.rbox(1, 0.9, 1.1, 0.1, '#3a3e40', 0, 1.2, 0);
   B.use('p').rbox(1.12, 0.95, 2.45, 0.2, C, 0, 1.95, 2.35, { taper: [0.82, 1], shear: -0.12 }); B.rbox(1.06, 0.8, 0.3, 0.12, C2, 0, 1.84, 3.52); B.box(1.15, 0.12, 2.1, O, 0, 1.78, 2.3); B.rbox(1.1, 0.42, 0.7, 0.08, '#33373a', 0, 1.0, 3.75); for (let i = 0; i < 5; i++) B.rbox(0.16, 0.5, 0.42, 0.04, O, -0.36 + i * 0.18, 1.0, 3.98);
   B.use('m').rbox(0.8, 0.6, 0.08, 0.04, '#111314', 0, 1.8, 3.65); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) B.box(0.03, 0.3, 0.12, '#0f1c30', s * 0.545, 1.72, 1.65 + i * 0.22);
@@ -135,7 +135,7 @@ export function implement(id, width) {
   // Abstellstütze
   B.use('m'); for (const s of [-1, 1]) B.tube([s * 0.36, 0.55, -0.2], [s * 0.36, 0.0, -0.2], 0.03, GREY); M.body.add(B.build()); return M;
 }
-export const tractor = (id) => (id === 't1' ? tractorOld() : id === 't2' ? tractorMid() : tractorBig());
+export const tractor = (id, c = []) => (id === 't1' ? tractorOld(...c) : id === 't2' ? tractorMid(...c) : tractorBig(...c));
 
 // Figuren: Arme und Beine schwingen um ihre Gelenke
 export function person({ shirt = '#c8502c', pants = '#3f5f86', hat = '#e3c069', skin = '#e8b48c', hair = '#6b4630', skirt = false, straw = true } = {}) {
@@ -154,4 +154,25 @@ export function cow(v) {
   const g = new THREE.Group(), c = v ? '#f4eee2' : '#a8683c', s2 = v ? '#3a2f2a' : '#f0e4cf', B = new Builder(); B.rbox(0.82, 0.86, 1.75, 0.28, c, 0, 1.12, 0); for (const [x, y, z, r] of [[0.36, 1.25, 0.3, 0.3], [-0.37, 1.1, -0.35, 0.34], [0.1, 1.48, -0.2, 0.3], [0.37, 0.98, -0.6, 0.2]]) B.ball(r, s2, x, y, z, { sx: Math.abs(x) > 0.2 ? 0.28 : 1, sy: Math.abs(x) > 0.2 ? 0.9 : 0.3 }, 9, 7); B.ball(0.21, '#eab0a0', 0, 0.68, -0.45, { sy: 0.7 }, 8, 6); B.tube([0, 1.45, -0.87], [0, 0.75, -0.98], 0.025, c, 5); B.ball(0.07, s2, 0, 0.7, -0.98, { sy: 1.6 }, 6, 5); g.add(B.build());
   const legs = [[0.27, 0.62], [-0.27, 0.62], [0.27, -0.62], [-0.27, -0.62]].map(([x, z]) => { const q = new THREE.Group(), L = new Builder(); L.rbox(0.2, 0.7, 0.22, 0.07, c, 0, -0.3, 0); L.rbox(0.2, 0.14, 0.24, 0.04, '#3a2f2a', 0, -0.7, 0.01); q.add(L.build()); q.position.set(x, 0.78, z); g.add(q); return q; });
   const h = new THREE.Group(), H = new Builder(); H.rbox(0.42, 0.5, 0.6, 0.18, c, 0, 0, 0.05, { rx: 0.5 }); H.rbox(0.4, 0.42, 0.55, 0.14, c, 0, 0.12, 0.42); H.rbox(0.36, 0.28, 0.2, 0.1, '#eab0a0', 0, 0.03, 0.68); H.box(0.15, 0.3, 0.03, s2, 0, 0.24, 0.695 - 0.0, { rx: -0.1 }); for (const s of [-1, 1]) { H.ball(0.032, '#1e1712', s * 0.2, 0.2, 0.52, {}, 5, 4); H.ball(0.12, c, s * 0.31, 0.2, 0.28, { sy: 0.5, sz: 0.55 }, 7, 5); H.cone(0.045, 0.2, 6, '#e9dfc4', s * 0.15, 0.4, 0.3, { rz: -s * 0.5 }); H.ball(0.022, '#8a5a50', s * 0.08, 0.05, 0.775, {}, 4, 3); } H.cyl(0.07, 0.09, 0.12, 8, '#d9a92e', 0, -0.24, 0.22); h.add(H.build()); h.position.set(0, 1.42, 0.88); g.add(h); return { g, head: h, legs };
+}
+const quad = (g, list, y, fn) => list.map(([x, z]) => { const q = new THREE.Group(), L = new Builder(); fn(L); q.add(L.build()); q.position.set(x, y, z); g.add(q); return q; });
+export function sheep(v) { // Das Vlies ist ein eigenes Netz und wächst mit der Wolle
+  const g = new THREE.Group(), face = v ? '#3b332e' : '#e6d3bb', wool = v ? '#f2ebdc' : '#e9dfca', B = new Builder(); B.ball(0.3, '#e8d8c4', 0, 0.68, 0, { sz: 1.45, sy: 0.9 }, 10, 8); g.add(B.build());
+  const W = new Builder(), w = new THREE.Group(); for (const [x, y, z, r] of [[0, 0.08, 0.12, 0.37], [0, 0.1, -0.24, 0.36], [0.17, 0, -0.06, 0.32], [-0.17, 0, -0.06, 0.32], [0, 0.02, 0.4, 0.27], [0, 0.02, -0.5, 0.25], [0.15, 0.14, 0.2, 0.24], [-0.15, 0.14, 0.2, 0.24], [0.14, 0.16, -0.32, 0.24], [-0.14, 0.16, -0.32, 0.24]]) W.ball(r, wool, x, y, z, { ao: 0.28 }, 9, 7); w.add(W.build()); w.position.y = 0.72; g.add(w);
+  const legs = quad(g, [[0.15, 0.3], [-0.15, 0.3], [0.15, -0.34], [-0.15, -0.34]], 0.5, (L) => { L.rbox(0.09, 0.44, 0.1, 0.035, face, 0, -0.22, 0); L.rbox(0.1, 0.08, 0.12, 0.03, '#2b2420', 0, -0.46, 0.01); });
+  const h = new THREE.Group(), H = new Builder(); H.rbox(0.21, 0.24, 0.36, 0.09, face, 0, 0, 0.12, { rx: 0.35 }); H.ball(0.15, wool, 0, 0.13, 0.0, { sy: 0.8 }, 8, 6); for (const s of [-1, 1]) { H.ball(0.08, face, s * 0.17, 0.05, 0.0, { sy: 0.45, sx: 1.2, sz: 0.6 }, 6, 5); H.ball(0.02, v ? '#f0e4c8' : '#1e1712', s * 0.1, 0.06, 0.17, {}, 5, 4); } H.box(0.07, 0.03, 0.02, '#8a5a50', 0, -0.06, 0.29); h.add(H.build()); h.position.set(0, 0.95, 0.56); g.add(h);
+  return { g, head: h, legs, wool: w, graze: [0.95, 0.56, 0.5, 0.7, 0.85] };
+}
+export function pig(v) {
+  const g = new THREE.Group(), c = v ? '#eeb0a2' : '#e59c90', d = v ? '#d98a80' : '#7a5348', B = new Builder(); B.ball(0.36, c, 0, 0.56, 0, { sz: 1.55, sy: 0.92 }, 12, 9); B.ball(0.3, c, 0, 0.58, 0.32, {}, 10, 8); for (const [x, y, z, r] of v ? [[0.2, 0.36, -0.1, 0.2]] : [[0.24, 0.66, -0.2, 0.2], [-0.2, 0.7, 0.12, 0.17]]) B.ball(r, v ? '#8a6248' : d, x, y, z, { sx: 0.7, sy: 0.7 }, 7, 5);
+  const t = []; for (let i = 0; i < 9; i++) t.push([Math.cos(i * 1.2) * 0.05, 0.68 + Math.sin(i * 1.2) * 0.05, -0.54 - i * 0.012]); for (let i = 1; i < t.length; i++) B.tube(t[i - 1], t[i], 0.014, d, 4); g.add(B.build());
+  const legs = quad(g, [[0.17, 0.32], [-0.17, 0.32], [0.17, -0.32], [-0.17, -0.32]], 0.34, (L) => { L.rbox(0.13, 0.3, 0.14, 0.05, c, 0, -0.15, 0); L.rbox(0.13, 0.07, 0.15, 0.03, '#6b4238', 0, -0.3, 0.01); });
+  const h = new THREE.Group(), H = new Builder(); H.ball(0.23, c, 0, 0, 0.06, { sz: 1.05 }, 10, 8); H.cyl(0.095, 0.11, 0.16, 10, d, 0, -0.03, 0.3, { rx: Math.PI / 2 }); for (const s of [-1, 1]) { H.ball(0.02, '#5a2f28', s * 0.035, -0.03, 0.385, {}, 5, 4); H.ball(0.024, '#1e1712', s * 0.11, 0.08, 0.235, {}, 5, 4); H.add(new THREE.ConeGeometry(0.09, 0.17, 5), d, s * 0.14, 0.2, 0.06, { rx: 0.7, rz: -s * 0.3, sz: 0.4 }); } h.add(H.build()); h.position.set(0, 0.62, 0.56); g.add(h);
+  return { g, head: h, legs, graze: [0.62, 0.56, 0.36, 0.64, 0.5] };
+}
+export function dog() { // Hofhund Krümel
+  const g = new THREE.Group(), c = '#b9793f', w = '#f3e9d6', B = new Builder(); B.rbox(0.24, 0.26, 0.58, 0.11, c, 0, 0.42, 0); B.ball(0.15, w, 0, 0.4, 0.24, { sy: 1.1 }, 8, 7); B.ball(0.12, '#8a5528', 0.03, 0.5, -0.12, { sx: 1.1, sy: 0.5, sz: 1.3 }, 8, 6); g.add(B.build());
+  const legs = quad(g, [[0.08, 0.2], [-0.08, 0.2], [0.08, -0.21], [-0.08, -0.21]], 0.32, (L) => { L.rbox(0.075, 0.24, 0.085, 0.03, c, 0, -0.12, 0); L.rbox(0.08, 0.08, 0.11, 0.03, w, 0, -0.27, 0.015); });
+  const h = new THREE.Group(), H = new Builder(); H.ball(0.15, c, 0, 0, 0, { sz: 1.05 }, 10, 8); H.rbox(0.12, 0.1, 0.18, 0.045, w, 0, -0.04, 0.15); H.ball(0.032, '#231c18', 0, -0.005, 0.245, {}, 6, 5); H.box(0.045, 0.012, 0.09, '#d9606a', 0, -0.092, 0.19); for (const s of [-1, 1]) { H.ball(0.02, '#231c18', s * 0.062, 0.045, 0.13, {}, 5, 4); H.rbox(0.05, 0.17, 0.11, 0.025, '#7d4a22', s * 0.145, 0.0, -0.01, { rz: s * 0.25 }); } H.torus(0.125, 0.02, '#c9402c', 0, -0.11, -0.04, { rx: 1.2 }, 5, 14); H.ball(0.028, '#e2ac22', 0, -0.2, 0.045, {}, 6, 5); h.add(H.build()); h.position.set(0, 0.62, 0.32); g.add(h);
+  const tail = new THREE.Group(), T = new Builder(); T.tube([0, 0, 0], [0, 0.2, -0.14], 0.035, c, 6); T.ball(0.045, w, 0, 0.22, -0.155, {}, 6, 5); tail.add(T.build()); tail.position.set(0, 0.5, -0.28); g.add(tail); return { g, head: h, legs, tail };
 }

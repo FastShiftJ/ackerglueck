@@ -1,6 +1,6 @@
 // Fahrphysik: Masse, Motorkraft, Federung, Anhänger mit Knickwinkel, Arbeitsgeräte
 import * as THREE from '../vendor/three.min.js';
-import { VEHICLES, IMPLEMENTS } from './data.js';
+import { VEHICLES, IMPLEMENTS, PAINTS } from './data.js';
 import * as models from './models.js';
 import { heightAt, maskAt, clampToValley } from './terrain.js';
 import { pushOut } from './colliders.js';
@@ -63,7 +63,7 @@ export class Implement {
   }
 }
 Implement.prototype.z0 = -1.4;
-function showFill(m, s, range, cargo) { m.visible = s > 0.004; m.position.y = lerp(range[0], range[1], clamp(s)) - 0.02; m.scale.y = 0.4 + s * 0.8; const g = mainGood(cargo); if (g) m.material.color.set(({ wheat: '#dfae48', corn: '#f0bf30', potato: '#a87f50', sunflower: '#3b302a', flour: '#f1e9d6', egg: '#e9d2b4', milk: '#f4f4ee' })[g]); }
+function showFill(m, s, range, cargo) { m.visible = s > 0.004; m.position.y = lerp(range[0], range[1], clamp(s)) - 0.02; m.scale.y = 0.4 + s * 0.8; const g = mainGood(cargo); if (g) m.material.color.set(({ wheat: '#dfae48', corn: '#f0bf30', potato: '#a87f50', sunflower: '#3b302a', flour: '#f1e9d6', egg: '#e9d2b4', milk: '#f4f4ee', wool: '#efe8da', truffle: '#4a382e' })[g]); }
 
 export class Vehicle {
   constructor(id, game) {
@@ -71,6 +71,10 @@ export class Vehicle {
     this.model = this.combine ? models.combine() : models.tractor(id); this.model.root.rotation.order = 'YXZ'; game.scene.add(this.model.root);
     this.hitchZ = this.model.hitch ? this.model.hitch[2] : 0; this.cargo = {}; this.capacity = this.spec.tank || 0; this.owned = id === 't1'; this.L = this.combine ? -this.spec.L : this.spec.L;
     this.fillShown = -1; this.home();
+  }
+  repaint(p = '') { // baut das Modell in einer anderen Farbe neu auf
+    if ((this.paint || '') === p) return; this.paint = p; const o = this.model, c = PAINTS.find((q) => q.id === p)?.c; const m = (this.model = this.combine ? models.combine(...(c || [])) : models.tractor(this.id, c)); m.root.rotation.order = 'YXZ'; this.game.scene.add(m.root); m.root.visible = o.root.visible;
+    const P = this.game.player; if (P?.vehicle === this) m.body.add(P.m.g); if (this.blob) m.root.add(this.blob); this.game.scene.remove(o.root); o.root.traverse((q) => { if (q.geometry && q !== this.blob) q.geometry.dispose(); }); this.fillShown = -1; this.pose(); this.animate(0);
   }
   home() {
     [this.x, this.z, this.yaw] = this.spec.start; this.v = 0; this.steer = 0; this.thr = 0; this.rpm = 0; this.acc = 0; this.pit = 0; this.pitV = 0; this.rol = 0; this.rolV = 0; this.hv = 0; this.hvV = 0; this.imp = null; this.on = false; this.low = 0; this.pipe = 0; this.load = 0; this.trk = 0; this.settled = false; this.pose(0.016);
@@ -83,8 +87,8 @@ export class Vehicle {
     const m = this.totalMass(), road = Math.max(maskAt(this.x, this.z, 1) > 0.5 ? 1 : 0, maskAt(this.x, this.z, 2)), F = this.game.fieldAt(this.x, this.z), soil = F ? 1 : 0; this.road = road;
     let drive = clamp(i.drive, -1, 1), brake = i.brake || 0; if (drive > 0 && this.v < -0.25) { brake = drive; drive = 0; } else if (drive < 0 && this.v > 0.25) { brake = -drive; drive = 0; }
     this.thr = damp(this.thr, drive, Math.abs(drive) > Math.abs(this.thr) ? 3.2 : 6, dt);
-    const vmax = (this.thr >= 0 ? S.vmax : S.vrev) * (road > 0.4 ? 1 : 0.8); let force = 0;
-    force = this.thr * Math.min(S.power / Math.max(sp, 1), S.mass * 3.1) * clamp(1.15 - Math.pow(sp / vmax, 4) * 1.15);
+    const tune = this.game.tuning || 1, vmax = (this.thr >= 0 ? S.vmax : S.vrev) * (road > 0.4 ? 1 : 0.8) * tune; let force = 0;
+    force = this.thr * tune * Math.min(S.power / Math.max(sp, 1), S.mass * 3.1) * clamp(1.15 - Math.pow(sp / vmax, 4) * 1.15);
     const grad = (heightAt(this.x + Math.sin(this.yaw) * 1.5, this.z + Math.cos(this.yaw) * 1.5) - heightAt(this.x - Math.sin(this.yaw) * 1.5, this.z - Math.cos(this.yaw) * 1.5)) / 3;
     let a = force / m - (Math.abs(this.v) > 0.1 || Math.abs(this.thr) > 0.05 ? grad * 9.81 * 0.35 : 0);
     let res = (road > 0.4 ? 0.28 : 0.42 + soil * 0.1) + sp * 0.03 + (Math.abs(i.drive) < 0.05 ? 0.75 : 0) + brake * 4.6 * Math.sqrt(S.mass / m);
