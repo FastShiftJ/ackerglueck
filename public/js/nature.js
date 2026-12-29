@@ -134,6 +134,7 @@ export class Nature {
       const u = { uC: { value: new THREE.Vector2() }, uS: { value: size } }, mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
       mat.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, u, { uTime: shared.uTime, uWind: shared.uWind, uMask: shared.uMask, uHeight: shared.uHeight, uPush: shared.uPush, uNoise: shared.uNoise, uSeason: shared.uSeason });
+        if (kind === 'flower') s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);');
         s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
           attribute vec4 aOff; uniform vec2 uC; uniform float uS,uTime,uWind; uniform sampler2D uMask,uHeight,uNoise; uniform vec4 uPush,uSeason; varying vec3 vTint;`)
           .replace('#include <begin_vertex>', `
@@ -142,7 +143,7 @@ export class Nature {
           float gh = texture2D(uHeight, ((gp + ${HALF}.0)/${STEP}.0 + 0.5)/${N}.0).r;
           float gd = length(gp - uC)/(uS*0.5);
           float gs = smoothstep(aOff.w*0.75, aOff.w*0.75+0.18, gm.r) * smoothstep(1.0,0.72,gd) * (0.7+0.6*fract(aOff.w*17.3));
-          ${kind === 'flower' ? 'gs *= smoothstep(0.50-uSeason.x*0.07,0.60-uSeason.x*0.07,texture2D(uNoise, gp*0.017+0.3).r) * (1.0+uSeason.x*0.25) * step(uSeason.y*0.8+uSeason.z, fract(aOff.w*31.7));' : 'gs *= 1.0 - 0.42*uSeason.z;'}
+          ${kind === 'flower' ? 'gs *= smoothstep(0.50-uSeason.x*0.07,0.60-uSeason.x*0.07,texture2D(uNoise, gp*0.017+0.3).r) * (1.0+uSeason.x*0.25) * step(uSeason.y*0.8+uSeason.z*1.6, fract(aOff.w*31.7));' : 'gs *= 1.0 - 0.42*uSeason.z;'}
           float cs = cos(aOff.z), sn = sin(aOff.z); vec3 transformed = position * gs; transformed.xz = mat2(cs,sn,-sn,cs) * transformed.xz;
           float gu = sin(uTime*1.6 + gp.x*0.23 + gp.y*0.17) + 0.5*sin(uTime*3.1 + gp.x*0.7);
           float sy = position.y*min(1.0, gs*2.0); transformed.x += (gu+0.6)*sy*0.16*uWind; transformed.z += gu*sy*0.09*uWind;
@@ -154,6 +155,7 @@ export class Nature {
           .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vTint; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42,0.44,0.44), uSeason.z*0.7);')
           .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
       };
+      mat.customProgramCacheKey = () => 'polster-' + kind; // sonst teilen sich Gras und Blumen einen Shader
       const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; this.scene.add(m);
       return { m, g, u, size, max };
     };
@@ -162,8 +164,10 @@ export class Nature {
     this.grass = make(partGeo(P), 26000, 76, 'grass');
     const F = newPart(), B = new Builder(); B.parts.m = F;
     for (const [x, z, h, c] of [[0, 0, 0.42, '#f6f1e4'], [0.16, 0.1, 0.34, '#e8452f'], [-0.14, 0.12, 0.37, '#ffd23e'], [0.05, -0.17, 0.3, '#6d7fe0']]) {
-      blade(F, x, 0, z, x * 9, h, 0.03, 0.12, '#4a7a28', '#6f9c3a', 0.9, 1);
-      B.add(new THREE.ConeGeometry(0.055, 0.035, 5), c, x + Math.cos(x * 9) * h * 0.12, h, z + Math.sin(x * 9) * h * 0.12, { rx: Math.PI });
+      blade(F, x, 0, z, x * 9, h, 0.04, 0.12, '#3c6b22', '#5f8f30', 0.9, 1);
+      const hx = x + Math.cos(x * 9) * h * 0.12, hz = z + Math.sin(x * 9) * h * 0.12, star = new THREE.CircleGeometry(0.062, 10); // Blüte mit fünf Blättern
+      const sp = star.attributes.position; for (let i = 2; i < sp.count; i += 2) { sp.setX(i, sp.getX(i) * 0.45); sp.setY(i, sp.getY(i) * 0.45); sp.setZ(i, -0.012); }
+      B.add(star, c, hx, h, hz, { rx: -Math.PI / 2 + 0.35 }); B.add(new THREE.CircleGeometry(0.02, 5), c === '#ffd23e' ? '#a8641c' : '#ffd23e', hx, h + 0.008, hz + 0.004, { rx: -Math.PI / 2 + 0.35 });
     }
     this.flowers = make(partGeo(F), 3000, 70, 'flower');
   }

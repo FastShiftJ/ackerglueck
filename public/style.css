@@ -215,3 +215,6 @@ svg.spark{width:84px;height:30px;overflow:visible}
 .paints button{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
 .paints button.on{box-shadow:0 0 0 3.5px var(--green)}
 @media (max-width:680px){.gifts{margin-left:0}.year .i{width:22px;height:22px}.year span{font-size:14px}}
+@media (max-width:379px){#stat{padding:5px 9px 6px}.meta{font-size:13px;gap:5px}#top{gap:5px}#top button{width:41px;height:42px}}
+@media (max-height:380px){.touch #orders{gap:3px;font-size:12.5px;line-height:1.25;max-width:min(300px,42vw)}.touch #orders div{padding:3px 9px}}
+@media (max-width:1100px){#season em{display:none}}
